@@ -1,66 +1,65 @@
-# Idea Notebook
+# Idea Board
 
-A website that looks like a retro desktop. Your project ideas and UI screenshots live in two folders on the desktop. Double-click a folder to open it in a window, double-click an idea to read it, double-click a screenshot to view it. On a phone, a single tap opens things and windows fill the screen.
+A green hill that is also a circuit board: https://3hsann.github.io/idea-notebook
 
-Everything is a file in this repo, and GitHub rebuilds the site on every push.
+Every idea is a 3D model on a gold pad. It starts as wireframe and turns solid from the ground up as you tick off its steps. A battery in the middle powers one idea at a time. Everything is still a plain Markdown file in this repo.
 
-- **Ideas** folder: one Markdown file per idea in `ideas/`. Each idea shows its status and roadmap progress. The folder window has search and tag filters.
-- **UI Inspiration** folder: images in `ui/`, shown as thumbnails with search and tag filters. Opening one shows the full image with your notes.
+## Daily use
 
-## Add an idea
+| To do this | Do this |
+| --- | --- |
+| Write down an idea | Type or speak in the bar at the bottom. `n` jumps to it. Bookmark `/#new` on your phone |
+| Tick a step | Open the idea and tick the box |
+| Start building | Give it the battery. If another idea has it, finish that one or shelve it with a reason |
+| Decide what to drop | Review ideas. It walks through open ideas, longest untouched first |
+| Find something | `/`, then type. Search by meaning finds the same thought in other words |
+| Keep a screenshot | Screens, then drop the image |
 
-1. Copy `ideas/_template.md` to `ideas/my-idea.md`
-2. Fill in the title, summary, tags and status, then write the sections
-3. Tick roadmap steps as you go by changing `- [ ]` to `- [x]`
-4. Commit and push
+## Connect GitHub (once per browser)
 
-## Add UI screenshots
+Without this, edits stay in your browser until you copy them to GitHub.
 
-Uploading happens through GitHub, since the site itself is static:
+1. Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new)
+2. Repository access: only `idea-notebook`. Permissions: Contents, read and write
+3. Paste it in Settings on the site
 
-1. Open the repo on github.com (the phone browser works too)
-2. Go into the `ui` folder, then Add file, then Upload files
-3. Drop in your screenshots and commit
+The token is stored in that browser and sent only to GitHub. Every page under `3hsann.github.io` can read the same browser storage, so only publish pages there that you trust.
 
-The site updates in about a minute. The file name becomes the title.
+## AI
 
-To add notes, tags or a source link to a screenshot, put a Markdown file with the same name beside it. For `login-screen.png`, create `login-screen.md`:
+- **Search by meaning** runs a small embedding model (all-MiniLM-L6-v2) in the browser. No account. It also improves the closest ideas and duplicate checks.
+- **Write it up, Stress test, Splice** use Claude with an API key, or Ollama. With neither, they open the prompt in Claude, and you paste the answer into a new idea to fill in the form.
+- For Ollama, start it with `OLLAMA_ORIGINS=https://3hsann.github.io`. Browsers only allow `localhost` or an https address.
 
-```
----
-title: Login screen
-tags: [Auth, Forms]
-source: https://example.com/where-i-found-it
----
-The password field shows its rules before you type, not after you fail.
-```
+Nothing AI writes is saved until you accept it.
 
-## Put it online (GitHub Pages)
+## Idea files
 
-1. Open Settings, then Pages, and set Source to **GitHub Actions**
-2. Open the Actions tab, pick "Deploy site", and run it (it also runs on every push)
-3. The site appears at `https://3hsann.github.io/idea-notebook`
+`ideas/<name>.md`, starting from `ideas/_template.md`.
 
-Free accounts need a public repository for Pages.
+- `status`: `seed`, `planned`, `building`, `done` or `shelved`
+- `model` (optional): `pen`, `plant`, `pages`, `network`, `face`, `tower`, `server`, `scope`, `phone`, `map`, `antenna`, `robot` or `chip`. Left out, the site picks one from the title and tags
+- `link` (optional): address of the finished project
+- `- [ ]` lines are steps
+
+Screenshots go in `ui/`, with optional notes in a Markdown file of the same name (`title`, `tags`, `source`). Folders in `pages/` are served as they are, such as `/the-open-future/`.
 
 ## Run it locally
 
 ```
-pip install markdown
-python build.py
-python -m http.server --directory dist 8000
+npm install
+npm run dev
 ```
 
-Then open http://localhost:8000.
+Then open http://localhost:8000. `npm test` runs the tests.
 
-## Settings
+| File | What it does |
+| --- | --- |
+| `src/world.js` | Hill, grass, sky, traces, camera |
+| `src/models.js` | The 3D models |
+| `src/route.js` | The autorouter for the traces |
+| `src/main.js` | Everything you click |
+| `src/store.js` | Edits and saving to GitHub |
+| `src/ai.js` | Prompts, Claude, Ollama, meaning search |
 
-- Site name: change `SITE_NAME` at the top of `build.py`
-- Wallpaper: replace `static/wallpaper.jpg` with any image
-- Idea front matter: `title`, `summary`, `tags: [A, B]`, `status` (`seed`, `planned`, `building`, `done`)
-- Screenshot front matter: `title`, `tags`, `source` (a link)
-- Files starting with `_` are ignored
-
-## Links to a window
-
-The address updates as you open things, so you can share a link that opens straight to one window: `#ideas`, `#ui`, `#idea/<file-name-without-.md>` or `#shot/<image-file-name>`.
+The previous retro desktop is on the `retro-desktop` branch.

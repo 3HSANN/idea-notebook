@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'">
+<meta name="description" content="Ideas standing on a green circuit-board hill. Each one turns from wireframe to solid as its steps get done.">
+<meta name="theme-color" content="#2769d2">
+<title>__SITE__</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232769d2'/%3E%3Cpath d='M0 25Q15 13 32 21v11H0z' fill='%2357a51f'/%3E%3Cpath d='M9 28v-9l7-7' fill='none' stroke='%23ffc93c' stroke-width='3'/%3E%3Ccircle cx='18' cy='10' r='4' fill='%23ffc93c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="__CSS__">
+</head>
+<body>
+<header id="top">
+  <h1>__SITE__</h1>
+  <nav aria-label="Views">
+    <button type="button" data-view="hill">Hill</button>
+    <button type="button" data-view="list">List</button>
+    <button type="button" data-view="screens">Screens</button>
+  </nav>
+  <div id="find" role="search">
+    <input id="q" type="search" placeholder="Search ideas" aria-label="Search ideas" autocomplete="off" spellcheck="false">
+    <div id="hits" hidden></div>
+  </div>
+  <div class="tools">
+    <button type="button" id="walk">Review ideas</button>
+    <button type="button" id="hour" aria-label="Time of day"></button>
+    <button type="button" id="settings">Settings</button>
+  </div>
+</header>
+<main>
+  <section id="hill" aria-label="Hill of ideas"><canvas id="gl" aria-hidden="true"></canvas><div id="labels"></div></section>
+  <section id="list" aria-label="List of ideas" hidden></section>
+  <section id="screens" aria-label="Screens" hidden></section>
+</main>
+<aside id="sheet" aria-label="Idea" tabindex="-1" hidden></aside>
+<footer id="dock">
+  <div id="power"></div>
+  <form id="capture">
+    <input id="thought" placeholder="Write down an idea" aria-label="New idea" autocomplete="off" enterkeyhint="done">
+    <button type="button" id="mic" hidden aria-pressed="false">Speak</button>
+    <button type="submit">Add</button>
+  </form>
+  <div id="pending"></div>
+</footer>
+<div id="toast" role="status"></div>
+<noscript><p>This page needs JavaScript to show the ideas. You can also read them as files on GitHub.</p></noscript>
+<script id="data" type="application/json">__DATA__</script>
+<script type="module" src="__JS__"></script>
+</body>
+</html>

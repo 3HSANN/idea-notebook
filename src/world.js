@@ -23,7 +23,7 @@ const NOISE = `
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
 float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*vn(p); p=mat2(1.6,1.2,-1.2,1.6)*p; a*=.5; } return s; }
-float cloudShade(vec2 p,float t){ return mix(.62,1.08,smoothstep(.32,.58,fbm(p*.017+vec2(t*.006,0.)))); }`;
+float cloudShade(vec2 p,float t){ vec2 q=p*.017+vec2(t*.006,0.); return mix(.62,1.08,smoothstep(.32,.58,.6*vn(q)+.36*vn(q*2.3+4.))); }`;
 
 export class World extends EventTarget {
   constructor(canvas, labels, { still = false } = {}) {
@@ -41,7 +41,7 @@ export class World extends EventTarget {
     this.buildSky(); this.buildTerrain(); this.buildBattery();
     this.board = new T.Group(); this.scene.add(this.board);
     const c = (this.controls = new OrbitControls(this.camera, canvas));
-    c.enableDamping = true; c.dampingFactor = 0.07; c.maxPolarAngle = 1.46; c.minPolarAngle = 0.25; c.minDistance = 9; c.maxDistance = 120; c.zoomSpeed = 0.7; c.rotateSpeed = 0.55; c.panSpeed = 0.7;
+    c.enableDamping = true; c.dampingFactor = 0.07; c.maxPolarAngle = 1.46; c.minPolarAngle = 0.25; c.minDistance = 9; c.maxDistance = 180; c.zoomSpeed = 0.7; c.rotateSpeed = 0.55; c.panSpeed = 0.7;
     c.addEventListener('start', () => { this.fly = null; this.dispatchEvent(new Event('grab')); });
     this.picking();
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
@@ -124,7 +124,7 @@ export class World extends EventTarget {
   }
   buildGrass(mask) {
     if (this.grass) { this.scene.remove(this.grass); this.grass.geometry.dispose(); this.grass.material.dispose(); }
-    const N = this.small ? 26000 : 90000, R = 58;
+    const N = this.small ? 24000 : 70000, R = 58;
     const b = new T.BufferGeometry();
     b.setAttribute('position', new T.Float32BufferAttribute([-0.05, 0, 0, 0.05, 0, 0, -0.03, 0.5, 0.05, 0.03, 0.5, 0.05, 0, 1, 0.2], 3));
     b.setAttribute('normal', new T.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
@@ -132,19 +132,21 @@ export class World extends EventTarget {
     const mat = new T.MeshStandardMaterial({ color: '#fff', roughness: 0.85, side: T.DoubleSide, envMapIntensity: 0.35 });
     mat.onBeforeCompile = (s) => {
       s.uniforms.uT = this.uni.uT;
-      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform float uT; varying vec3 vC; ${NOISE}`)
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform float uT; attribute float tone; varying vec3 vC; ${NOISE}`)
         .replace('#include <begin_vertex>', `vec3 transformed=position; vec3 ip=instanceMatrix[3].xyz; float hh=position.y;
           float w=sin(uT*1.6+ip.x*.22+ip.z*.13)+.6*sin(uT*2.7+ip.z*.5); transformed.z+=w*.13*hh*hh; transformed.x+=w*.07*hh*hh;
-          float n=fbm(ip.xz*.09); vC=mix(vec3(.08,.2,.015),mix(vec3(.24,.46,.04),vec3(.46,.62,.1),n),.25+.75*hh)*cloudShade(ip.xz,uT);`);
+          vC=mix(vec3(.08,.2,.015),mix(vec3(.24,.46,.04),vec3(.46,.62,.1),tone),.25+.75*hh)*cloudShade(ip.xz,uT);`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC;').replace('#include <color_fragment>', 'diffuseColor.rgb=vC;')
         .replace('#include <normal_fragment_begin>', 'float faceDirection=1.; vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;');
     };
+    const tone = new Float32Array(N); b.setAttribute('tone', new T.InstancedBufferAttribute(tone, 1));
     const mesh = new T.InstancedMesh(b, mat, N), o = new T.Object3D();
     let n = 0, s = 12345; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
     for (let tries = 0; n < N && tries < N * 2; tries++) {
       const r = R * Math.pow(rnd(), 0.62), a = rnd() * 6.2832, x = Math.cos(a) * r, z = Math.sin(a) * r;
       if (mask(x, z)) continue;
       o.position.set(x, ground(x, z) - 0.03, z); o.rotation.set(0, rnd() * 6.28, 0);
+      tone[n] = 0.45 + 0.2 * Math.sin(x * 0.13 + 2 * Math.sin(z * 0.09)) + 0.15 * Math.sin(z * 0.21 + x * 0.05) + 0.2 * rnd() - 0.1;
       const k = 0.55 + rnd() * 0.6; o.scale.set(1.4, k * (1 - 0.55 * smooth(40, R, r)), 1.4); o.updateMatrix(); mesh.setMatrixAt(n++, o.matrix);
     }
     mesh.count = this.bladeCount = n; mesh.receiveShadow = true; mesh.frustumCulled = false;
@@ -327,7 +329,7 @@ export class World extends EventTarget {
   pace(dt) {
     if (this.still) return;
     this.slow = (this.slow ?? 0.016) * 0.96 + dt * 0.04; this.n = (this.n || 0) + 1;
-    if (this.n > 90 && this.slow > 0.03) { this.n = 0; if (this.dpr > 1) { this.dpr = Math.max(1, this.dpr - 0.4); this.renderer.setPixelRatio(this.dpr); this.resize(); } else if ((this.trim ?? 1) > 0.25) { this.trim = (this.trim ?? 1) * 0.6; this.grass.count = Math.floor(this.bladeCount * this.trim); } }
+    if (this.n > 45 && this.slow > 0.024) { this.n = 0; if (this.dpr > 1) { this.dpr = Math.max(1, this.dpr - 0.4); this.renderer.setPixelRatio(this.dpr); this.resize(); } else if ((this.trim ?? 1) > 0.25) { this.trim = (this.trim ?? 1) * 0.6; this.grass.count = Math.floor(this.bladeCount * this.trim); } }
   }
   frame(dt) {
     if (this.still) dt = Math.min(dt, 0.05);
@@ -353,7 +355,8 @@ export class World extends EventTarget {
       if (!this.still && (it.idea.status === 'done' || it.idea.status === 'building' || it.slug === this.selected)) it.model.tick?.(this.time + it.x);
     });
     if (this.powered) this.band.material.emissiveIntensity = 2.2 + Math.sin(this.time * 3) * 0.6;
-    this.renderer.render(this.scene, this.camera);
+    this.tickN = (this.tickN || 0) + 1; this.renderer.shadowMap.autoUpdate = false; if (this.still || this.dirty || this.tickN % 4 === 0) this.renderer.shadowMap.needsUpdate = true;
+    this.dirty = false; this.renderer.render(this.scene, this.camera);
     this.placeLabels();
   }
   placeLabels() {

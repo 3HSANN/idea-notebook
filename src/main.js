@@ -257,7 +257,7 @@ async function meaning() {
     const all = store.ideas, v = await embed([q, ...all.map(gist)], (p) => { if (!vectors) renderHits(`Loading the model, ${p}%`); });
     vectors = new Map(all.map((i, n) => [i.slug, v[n + 1]]));
     const hits = all.map((i, n) => ({ slug: i.slug, s: dot(v[0], v[n + 1]) })).sort((a, b) => b.s - a.s);
-    byMeaning = { q: q.toLowerCase(), hits: hits.filter((h, n) => n < 3 && h.s > 0.12) }; renderHits(); if (open) renderSheet();
+    byMeaning = { q: q.toLowerCase(), hits: hits.filter((h, n) => n < 4 && h.s > Math.max(0.12, hits[0].s * 0.6)) }; renderHits(); if (open) renderSheet();
   } catch (x) { renderHits(`The model could not load. ${x.message}`.slice(0, 200)); }
 }
 
